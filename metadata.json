@@ -1,0 +1,6 @@
+{
+  "name": "Arcene AI",
+  "description": "Arcene AI is a premium multi-agent super-app platform combining AI Chat, Workflow Builders, Content Studios, and Enterprise-grade Multi-Agent Automation.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
