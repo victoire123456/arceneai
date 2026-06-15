@@ -48,14 +48,14 @@ import {
   Camera,
   Upload,
   ArrowRight,
-  Menu,
-  X
+  Menu
 } from "lucide-react";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import { ApkLanding } from "./components/ApkLanding";
 import { AuthSystem } from "./components/AuthSystem";
 import { ArceneLogo } from "./components/ArceneLogo";
 import { WorkspaceSandbox } from "./components/WorkspaceSandbox";
+import { TourGuide } from "./components/TourGuide";
 import { useLanguage, LANGUAGES, Language } from "./i18n";
 import { AGENTS, MARKETPLACE_AGENTS, PROMPTS, PRODUCTION_CODE } from "./data";
 import { UserProfile, WorkflowNode, MarketAgent, Agent, ChatSession } from "./types";
@@ -86,6 +86,9 @@ export default function App() {
   const [emulatorView, setEmulatorView] = useState<
     "home" | "chat" | "studio" | "workflow" | "marketplace" | "documents" | "profile" | "history"
   >("home");
+
+  // Onboarding Active State
+  const [isTourActive, setIsTourActive] = useState(false);
 
   // Mobile navigation slide drawer state
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
@@ -187,6 +190,17 @@ export default function App() {
       setProfileSaveSuccess(false);
     }
   }, [user]);
+
+  // Auto-start guided tour for first-time logged-in workspace entries
+  useEffect(() => {
+    if (activeTab === "emulator" && user) {
+      const tourKey = `arcene_tour_completed_${user.email}`;
+      const completed = localStorage.getItem(tourKey);
+      if (!completed) {
+        setIsTourActive(true);
+      }
+    }
+  }, [activeTab, user]);
 
   const handleAvatarFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -586,10 +600,10 @@ export default function App() {
     } catch (e) {}
   };
 
-  const createNewChatThread = async (agent: Agent) => {
+  const createNewChatThread = async (agent: Agent): Promise<string | null> => {
     if (!user) {
       triggerAuthModal("signup");
-      return;
+      return null;
     }
     try {
       const res = await fetch("/api/chats", {
@@ -614,8 +628,10 @@ export default function App() {
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ message: agent.welcomeMessage, sender: "ai" }),
         });
+        return data.chat.id;
       }
     } catch (e) {}
+    return null;
   };
 
   const handleRenameChat = async (id: string) => {
@@ -739,14 +755,17 @@ export default function App() {
 
     // Create a database session if none active
     let activeId = selectedChatId;
+    let initialMsgs = chatMessages;
     if (!activeId) {
-      await createNewChatThread(selectedAgent);
-      return;
+      const newId = await createNewChatThread(selectedAgent);
+      if (!newId) return;
+      activeId = newId;
+      initialMsgs = [{ sender: "ai" as const, content: selectedAgent.welcomeMessage, time: "Just now" }];
     }
 
     const userMsg = chatInput;
     setChatInput("");
-    const updatedMessages = [...chatMessages, { sender: "user" as const, content: userMsg, time: "Just now" }];
+    const updatedMessages = [...initialMsgs, { sender: "user" as const, content: userMsg, time: "Just now" }];
     setChatMessages(updatedMessages);
     setIsChatTyping(true);
 
@@ -1350,7 +1369,7 @@ export default function App() {
           <ErrorBoundary theme={theme}>
             <WorkspaceSandbox
               theme={theme}
-              setTheme={setTheme}
+              setTheme={(t: any) => setTheme(t)}
               user={user}
               emulatorView={emulatorView}
               setEmulatorView={setEmulatorView}
@@ -1385,7 +1404,7 @@ export default function App() {
               setImageStyle={setImageStyle}
               handleGenerateMedia={handleGenerateMedia}
               isMediaCreating={isMediaCreating}
-              generatedMedia={generatedMedia}
+              generatedMedia={generatedMedia as any}
               voiceText={voiceText}
               setVoiceText={setVoiceText}
               triggerVoiceSynthesis={triggerVoiceSynthesis}
@@ -1423,6 +1442,20 @@ export default function App() {
               handleLanguageChange={handleLanguageChange}
               setShowUpgradeModal={setShowUpgradeModal}
               handleSignOut={handleLogOut}
+              triggerManualTour={() => setIsTourActive(true)}
+            />
+            <TourGuide
+              isActive={isTourActive}
+              onClose={() => {
+                setIsTourActive(false);
+                if (user) {
+                  localStorage.setItem(`arcene_tour_completed_${user.email}`, "true");
+                }
+              }}
+              theme={theme}
+              emulatorView={emulatorView}
+              setEmulatorView={setEmulatorView}
+              userName={user?.name || "Operator"}
             />
           </ErrorBoundary>
         )}

@@ -103,6 +103,7 @@ interface WorkspaceSandboxProps {
   handleLanguageChange: (code: any) => void;
   setShowUpgradeModal: (b: boolean) => void;
   handleSignOut: () => void;
+  triggerManualTour?: () => void;
 }
 
 export function WorkspaceSandbox({
@@ -179,7 +180,8 @@ export function WorkspaceSandbox({
   handleAvatarFileChange,
   handleLanguageChange,
   setShowUpgradeModal,
-  handleSignOut
+  handleSignOut,
+  triggerManualTour
 }: WorkspaceSandboxProps) {
   const { t, language } = useLanguage();
 
@@ -321,11 +323,22 @@ export function WorkspaceSandbox({
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
-            <span className={`w-2 h-2 rounded-full block animate-pulse ${user ? "bg-emerald-400" : "bg-amber-400"}`}></span>
-            <span className="text-[10px] uppercase font-mono tracking-wider text-slate-400 font-bold">
-              {user ? `Logged in: ${user.name}` : "Temporary Offline Sandbox"}
-            </span>
+          <div className="flex flex-wrap items-center gap-3">
+            <div className="flex items-center gap-2">
+              <span className={`w-2 h-2 rounded-full block animate-pulse ${user ? "bg-emerald-400" : "bg-amber-400"}`}></span>
+              <span className="text-[10px] uppercase font-mono tracking-wider text-slate-400 font-bold">
+                {user ? `Logged in: ${user.name}` : "Temporary Offline Sandbox"}
+              </span>
+            </div>
+            {user && triggerManualTour && (
+              <button
+                onClick={triggerManualTour}
+                className="px-2.5 py-1 text-[9px] font-bold font-mono tracking-wide bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white rounded-lg shadow-md hover:shadow-lg hover:shadow-purple-900/20 active:scale-[0.97] transition-all flex items-center gap-1 cursor-pointer shrink-0"
+                title="Relaunch interactive system tour"
+              >
+                <span>🧭 Guide Tour</span>
+              </button>
+            )}
           </div>
         </div>
 
